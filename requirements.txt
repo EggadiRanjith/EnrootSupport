@@ -1,0 +1,8 @@
+python-telegram-bot>=21,<23
+python-dotenv>=1.0,<2
+yt-dlp
+cloudinary>=1.40,<2
+gspread>=6,<7
+google-auth>=2.0,<3
+flask>=3.0,<4
+waitress>=3.0,<4
