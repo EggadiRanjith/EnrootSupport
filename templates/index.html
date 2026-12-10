@@ -2,366 +2,739 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EnrootOne Bot — Wake & Status</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <title>EnrootOne Bot — Status &amp; Wake</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-2: #0b1220;
-      --border: #334155;
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #0b111d;
+      --border: #1f2937;
+      --border-strong: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
+      --dim: #64748b;
+
       --green: #22c55e;
-      --green-bg: rgba(34, 197, 94, 0.14);
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --green-border: rgba(34, 197, 94, 0.4);
+
       --amber: #f59e0b;
-      --amber-bg: rgba(245, 158, 11, 0.14);
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --amber-border: rgba(245, 158, 11, 0.4);
+
       --red: #ef4444;
-      --red-bg: rgba(239, 68, 68, 0.14);
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --red-border: rgba(239, 68, 68, 0.4);
+
       --blue: #3b82f6;
       --blue-hover: #2563eb;
+      --radius: 16px;
     }
 
     * {
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
     }
 
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding: 24px 16px 48px;
+      padding: max(16px, env(safe-area-inset-top)) 14px max(32px, env(safe-area-inset-bottom));
     }
 
-    .container {
-      max-width: 780px;
+    .app {
+      width: 100%;
+      max-width: 600px;
       margin: 0 auto;
-      display: grid;
-      gap: 16px;
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
-    }
-
-    .header {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
+      padding: 4px 2px;
     }
 
-    h1 {
-      margin: 0;
-      font-size: 1.35rem;
-      font-weight: 700;
-    }
-
-    .subtitle {
-      margin: 4px 0 0;
-      color: var(--muted);
-      font-size: 0.92rem;
-    }
-
-    h2 {
-      margin: 0 0 12px;
-      font-size: 1rem;
-      font-weight: 600;
-    }
-
-    .badge {
-      display: inline-flex;
+    .brand {
+      display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      border: 1px solid transparent;
+      gap: 10px;
+      min-width: 0;
     }
 
-    .badge-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: currentColor;
-    }
-
-    .badge.running {
-      color: var(--green);
-      background: var(--green-bg);
-      border-color: rgba(34, 197, 94, 0.35);
-    }
-
-    .badge.starting {
-      color: var(--amber);
-      background: var(--amber-bg);
-      border-color: rgba(245, 158, 11, 0.35);
-    }
-
-    .badge.error,
-    .badge.stopped {
-      color: var(--red);
-      background: var(--red-bg);
-      border-color: rgba(239, 68, 68, 0.35);
-    }
-
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 12px;
-      margin-top: 16px;
-    }
-
-    .stat {
-      background: var(--card-2);
-      border: 1px solid var(--border);
+    .brand-icon {
+      width: 36px;
+      height: 36px;
       border-radius: 10px;
-      padding: 12px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
     }
 
-    .stat-label {
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      margin: 0;
       font-size: 0.78rem;
       color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
     }
 
-    .stat-value {
-      margin-top: 4px;
-      font-size: 0.98rem;
+    .pill-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
       font-weight: 600;
-      word-break: break-word;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      flex-shrink: 0;
     }
 
-    .actions {
+    /* Card base */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    /* Hero signal card */
+    .signal-card {
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .signal-card.state-running {
+      border-color: var(--green-border);
+      box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.08), 0 12px 30px -12px rgba(34, 197, 94, 0.28);
+    }
+
+    .signal-card.state-starting,
+    .signal-card.state-checking {
+      border-color: var(--amber-border);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.08), 0 12px 30px -12px rgba(245, 158, 11, 0.25);
+    }
+
+    .signal-card.state-needs-wake {
+      border-color: var(--red-border);
+      box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.08), 0 12px 30px -12px rgba(239, 68, 68, 0.28);
+    }
+
+    .signal-header {
       display: flex;
-      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .signal-beacon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .signal-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: currentColor;
+      position: relative;
+    }
+
+    .state-running .signal-beacon {
+      color: var(--green);
+      background: var(--green-soft);
+      border: 1px solid var(--green-border);
+    }
+
+    .state-starting .signal-beacon,
+    .state-checking .signal-beacon {
+      color: var(--amber);
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+    }
+
+    .state-needs-wake .signal-beacon {
+      color: var(--red);
+      background: var(--red-soft);
+      border: 1px solid var(--red-border);
+    }
+
+    .signal-dot::after {
+      content: "";
+      position: absolute;
+      inset: -5px;
+      border-radius: 50%;
+      border: 2px solid currentColor;
+      opacity: 0;
+      animation: pulse 2s infinite;
+    }
+
+    .state-needs-wake .signal-dot::after {
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.75); opacity: 0.75; }
+      70% { transform: scale(1.45); opacity: 0; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+
+    .signal-copy {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .signal-kicker {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .state-running .signal-kicker { color: var(--green); }
+    .state-starting .signal-kicker,
+    .state-checking .signal-kicker { color: var(--amber); }
+    .state-needs-wake .signal-kicker { color: var(--red); }
+
+    .signal-title {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 750;
+      letter-spacing: -0.01em;
+    }
+
+    .signal-desc {
+      margin: 4px 0 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    /* Idle sleep meter */
+    .sleep-meter {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .sleep-meter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      margin-bottom: 8px;
+    }
+
+    .sleep-meter-label {
+      color: var(--muted);
+    }
+
+    .sleep-meter-value {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #1e293b;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: var(--green);
+      transition: width 0.5s ease, background-color 0.3s ease;
+    }
+
+    /* Primary & secondary actions */
+    .cta-stack {
+      margin-top: 16px;
+      display: grid;
       gap: 10px;
     }
 
-    button {
+    .cta-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn {
       appearance: none;
-      border: 1px solid var(--border);
-      background: var(--card-2);
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
       color: var(--text);
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-size: 0.92rem;
-      font-weight: 600;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 650;
       cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
     }
 
-    button:hover:not(:disabled) {
-      border-color: #64748b;
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:hover:not(:disabled) {
       background: #162033;
+      border-color: #475569;
     }
 
-    button.primary {
+    .btn-primary {
+      min-height: 52px;
       background: var(--blue);
       border-color: var(--blue);
+      color: #fff;
+      font-size: 0.98rem;
+      box-shadow: 0 6px 20px -6px rgba(59, 130, 246, 0.65);
     }
 
-    button.primary:hover:not(:disabled) {
+    .btn-primary:hover:not(:disabled) {
       background: var(--blue-hover);
       border-color: var(--blue-hover);
     }
 
-    button:disabled {
-      opacity: 0.6;
-      cursor: wait;
+    .btn-wake-urgent {
+      background: #dc2626;
+      border-color: #dc2626;
+      box-shadow: 0 6px 20px -6px rgba(220, 38, 38, 0.65);
     }
 
-    .endpoint-list {
-      display: grid;
-      gap: 10px;
+    .btn-wake-urgent:hover:not(:disabled) {
+      background: #b91c1c;
+      border-color: #b91c1c;
+    }
+
+    .btn:disabled,
+    .btn.disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    /* Bot handle & stats */
+    .handle-bar {
       margin-top: 14px;
-    }
-
-    .endpoint-row {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.9rem;
+      gap: 10px;
     }
 
-    code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.86rem;
-      background: rgba(148, 163, 184, 0.14);
-      padding: 2px 6px;
-      border-radius: 6px;
-    }
-
-    .endpoint-desc {
+    .handle-label {
+      font-size: 0.74rem;
       color: var(--muted);
-      font-size: 0.86rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
     }
 
-    .response-meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    pre {
-      margin: 0;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      overflow-x: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.83rem;
-      color: #e2e8f0;
-    }
-
-    .steps {
-      margin: 0;
-      padding-left: 20px;
-      color: var(--muted);
-      font-size: 0.92rem;
-    }
-
-    .steps li + li {
-      margin-top: 6px;
-    }
-
-    .steps strong {
+    .handle-value {
+      font-size: 0.98rem;
+      font-weight: 700;
       color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stats-grid {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .stat-value {
+      margin-top: 3px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .error-banner {
       margin-top: 12px;
       padding: 10px 12px;
       border-radius: 10px;
-      background: var(--red-bg);
-      border: 1px solid rgba(239, 68, 68, 0.35);
+      background: var(--red-soft);
+      border: 1px solid var(--red-border);
       color: #fecaca;
-      font-size: 0.88rem;
+      font-size: 0.84rem;
       display: none;
+      word-break: break-word;
+    }
+
+    /* Section headings */
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    /* Guide steps */
+    .guide-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .guide-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .guide-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .guide-item strong {
+      color: var(--text);
+    }
+
+    /* Collapsible technical details */
+    details.card {
+      padding: 0;
+    }
+
+    details summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.92rem;
+      font-weight: 650;
+      user-select: none;
+    }
+
+    details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .summary-hint {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .details-body {
+      padding: 0 18px 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .endpoint-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .endpoint-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      background: rgba(148, 163, 184, 0.14);
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: #e2e8f0;
+    }
+
+    .endpoint-desc {
+      color: var(--muted);
+    }
+
+    .response-meta {
+      margin: 14px 0 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .http-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    pre {
+      margin: 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      max-height: 240px;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    @media (max-width: 420px) {
+      .card {
+        padding: 16px 14px;
+      }
+      .signal-title {
+        font-size: 1.1rem;
+      }
+      .stats-grid {
+        gap: 8px;
+      }
+      .stat-box {
+        padding: 9px 10px;
+      }
+      .cta-row {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
 <body>
-  <main class="container">
-    <section class="card">
-      <div class="header">
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">E1</div>
         <div>
-          <h1>EnrootOne Telegram Bot</h1>
-          <p class="subtitle">On-demand wake &amp; status page for Render Free</p>
+          <h1 class="brand-title">EnrootOne Bot</h1>
+          <p class="brand-sub">Render On-Demand Control</p>
         </div>
-        <span id="statusBadge" class="badge {{ initial_state.status }}">
-          <span class="badge-dot"></span>
-          <span id="statusText">{{ initial_state.status }}</span>
-        </span>
+      </div>
+      <span id="topSyncPill" class="pill-chip">Checking…</span>
+    </header>
+
+    <section id="signalCard" class="card signal-card state-{{ 'running' if initial_state.status == 'running' and initial_state.telegram_connected else ('starting' if initial_state.status == 'starting' else 'needs-wake') }}">
+      <div class="signal-header">
+        <div class="signal-beacon" aria-hidden="true">
+          <span class="signal-dot"></span>
+        </div>
+        <div class="signal-copy">
+          <div id="signalKicker" class="signal-kicker">STATUS SIGNAL</div>
+          <h2 id="signalTitle" class="signal-title">Checking Bot Status…</h2>
+          <p id="signalDesc" class="signal-desc">Verifying whether Render is awake and connected to Telegram.</p>
+        </div>
+      </div>
+
+      <div class="sleep-meter">
+        <div class="sleep-meter-row">
+          <span id="sleepLabel" class="sleep-meter-label">Render Free Idle Window (15m)</span>
+          <span id="sleepCountdown" class="sleep-meter-value">Checking…</span>
+        </div>
+        <div class="progress-track">
+          <div id="sleepBar" class="progress-fill"></div>
+        </div>
       </div>
 
       <div id="errorBanner" class="error-banner"></div>
 
-      <div class="stats">
-        <div class="stat">
-          <div class="stat-label">Telegram Bot</div>
-          <div id="botUsername" class="stat-value">
-            {{ initial_state.bot_username or "Connecting..." }}
+      <div class="handle-bar">
+        <div style="min-width: 0;">
+          <div class="handle-label">Telegram Bot</div>
+          <div id="botUsername" class="handle-value">
+            {{ initial_state.bot_username or "Connecting…" }}
           </div>
         </div>
-        <div class="stat">
-          <div class="stat-label">Polling Ready</div>
+        <a id="openTelegramBtn" class="btn disabled" style="width: auto; min-height: 38px; padding: 8px 12px; font-size: 0.84rem;" href="#" target="_blank" rel="noopener">
+          Open Bot ↗
+        </a>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Telegram</div>
           <div id="telegramConnected" class="stat-value">
-            {{ "Yes" if initial_state.telegram_connected else "No" }}
+            {{ "Ready" if initial_state.telegram_connected else "Waiting" }}
           </div>
         </div>
-        <div class="stat">
+        <div class="stat-box">
           <div class="stat-label">Uptime</div>
           <div id="uptime" class="stat-value">{{ initial_state.uptime_seconds }}s</div>
         </div>
-        <div class="stat">
-          <div class="stat-label">Wake Calls</div>
+        <div class="stat-box">
+          <div class="stat-label">Wake Pings</div>
           <div id="wakeCount" class="stat-value">{{ initial_state.wake_count }}</div>
         </div>
       </div>
-    </section>
 
-    <section class="card">
-      <h2>Test API Calls</h2>
-      <div class="actions">
-        <button id="wakeBtn" class="primary" type="button" onclick="callEndpoint('/wake')">
-          Call GET /wake
+      <div class="cta-stack">
+        <button id="wakeBtn" class="btn btn-primary" type="button" onclick="callEndpoint('/wake')">
+          ⚡ Wake / Refresh Bot
         </button>
-        <button id="healthBtn" type="button" onclick="callEndpoint('/health')">
-          Call GET /health
-        </button>
-      </div>
-
-      <div class="endpoint-list">
-        <div class="endpoint-row">
-          <div><code>GET /wake</code></div>
-          <div class="endpoint-desc">Wakes Render and confirms if Telegram polling is ready (200 = ready, 202 = starting).</div>
-        </div>
-        <div class="endpoint-row">
-          <div><code>GET /health</code></div>
-          <div class="endpoint-desc">Health check for Render (200 only when Telegram is connected, 503 otherwise).</div>
+        <div class="cta-row">
+          <button id="healthBtn" class="btn" type="button" onclick="callEndpoint('/health')">
+            🩺 Check Health
+          </button>
+          <button id="copyBtn" class="btn" type="button" onclick="copyWakeUrl()">
+            🔗 Copy Wake URL
+          </button>
         </div>
       </div>
     </section>
 
     <section class="card">
-      <h2>Last Call Response</h2>
-      <div class="response-meta">
-        <span id="callInfo">Waiting for first call...</span>
-        <span id="callHttpStatus"></span>
+      <h2 class="section-title">Quick Guide</h2>
+      <div class="guide-list">
+        <div class="guide-item">
+          <span class="guide-num">1</span>
+          <span><strong>Check the signal above</strong> before sending videos or links in Telegram.</span>
+        </div>
+        <div class="guide-item">
+          <span class="guide-num">2</span>
+          <span>If it says <strong>Needs Wake</strong> or <strong>Waking Up</strong>, tap <strong>Wake / Refresh Bot</strong> and wait until the signal turns <strong>Green (Running)</strong>.</span>
+        </div>
+        <div class="guide-item">
+          <span class="guide-num">3</span>
+          <span>Send your video or social URL in Telegram — it uploads to Cloudinary and saves to Google Sheets.</span>
+        </div>
+        <div class="guide-item">
+          <span class="guide-num">4</span>
+          <span>Render automatically sleeps after <strong>15 minutes</strong> with no page or HTTP activity.</span>
+        </div>
       </div>
-      <pre id="responseJson">{}</pre>
     </section>
 
-    <section class="card">
-      <h2>How to Use on Render Free</h2>
-      <ol class="steps">
-        <li><strong>Open this page (or <code>/wake</code>)</strong> before sending videos or social links to Telegram.</li>
-        <li><strong>Wait for green status</strong> (<code>Awake &amp; Running</code>). Cold starts take ~1 minute.</li>
-        <li><strong>Send links or videos in Telegram</strong> — accepted posts upload to Cloudinary and append to Google Sheets.</li>
-        <li><strong>Automatic sleep:</strong> Render sleeps after 15 minutes with no page/HTTP requests.</li>
-      </ol>
-    </section>
+    <details class="card">
+      <summary>
+        <span>API Calls &amp; Live JSON Response</span>
+        <span id="summaryStatus" class="summary-hint">Tap to inspect</span>
+      </summary>
+      <div class="details-body">
+        <div class="endpoint-list">
+          <div class="endpoint-row">
+            <div><code>GET /wake</code></div>
+            <div class="endpoint-desc">Wakes Render and confirms Telegram polling (`200` ready, `202` starting).</div>
+          </div>
+          <div class="endpoint-row">
+            <div><code>GET /health</code></div>
+            <div class="endpoint-desc">Render health endpoint (`200` when Telegram is connected, `503` otherwise).</div>
+          </div>
+        </div>
+
+        <div class="response-meta">
+          <span id="callInfo">Waiting for call…</span>
+          <span id="callHttpStatus" class="http-pill">—</span>
+        </div>
+        <pre id="responseJson">{}</pre>
+      </div>
+    </details>
   </main>
 
   <script>
     const INITIAL_STATE = {{ initial_state | tojson }};
-    let refreshTimer = null;
+    const RENDER_IDLE_MS = 15 * 60 * 1000;
 
-    function formatStatusLabel(state) {
-      if (state.status === "running" && state.telegram_connected) {
-        return "Awake & Running";
-      }
-      if (state.status === "starting") {
-        return "Starting...";
-      }
-      if (state.status === "error") {
-        return "Error";
-      }
-      return "Stopped";
-    }
+    let currentState = INITIAL_STATE;
+    let lastContactAtMs = Date.now();
+    let serverUptimeBase = Number(INITIAL_STATE.uptime_seconds) || 0;
+    let serverUptimeSyncedAtMs = Date.now();
+    let isRequestInFlight = false;
+    let pollTimer = null;
 
-    function formatUptime(seconds) {
+    function formatDuration(seconds) {
       const total = Math.max(0, Math.floor(Number(seconds) || 0));
       const hrs = Math.floor(total / 3600);
       const mins = Math.floor((total % 3600) / 60);
@@ -371,45 +744,204 @@
       return `${secs}s`;
     }
 
-    function applyState(state) {
-      const badge = document.getElementById("statusBadge");
-      badge.className = `badge ${state.status || "stopped"}`;
-      document.getElementById("statusText").textContent = formatStatusLabel(state);
-      document.getElementById("botUsername").textContent =
-        state.bot_username || (state.status === "starting" ? "Connecting..." : "Not connected");
-      document.getElementById("telegramConnected").textContent =
-        state.telegram_connected ? "Yes" : "No";
-      document.getElementById("uptime").textContent = formatUptime(state.uptime_seconds);
-      document.getElementById("wakeCount").textContent = String(state.wake_count ?? 0);
+    function setSignalUI(mode, kicker, title, desc) {
+      const card = document.getElementById("signalCard");
+      card.className = `card signal-card state-${mode}`;
+      document.getElementById("signalKicker").textContent = kicker;
+      document.getElementById("signalTitle").textContent = title;
+      document.getElementById("signalDesc").textContent = desc;
 
-      const errorBanner = document.getElementById("errorBanner");
-      if (state.last_error) {
-        errorBanner.textContent = `Last error: ${state.last_error}`;
-        errorBanner.style.display = "block";
+      const wakeBtn = document.getElementById("wakeBtn");
+      if (mode === "needs-wake") {
+        wakeBtn.classList.add("btn-wake-urgent");
+        wakeBtn.textContent = "⚡ Wake Bot Now";
       } else {
-        errorBanner.style.display = "none";
-      }
-
-      if (state.status === "starting" && !refreshTimer) {
-        refreshTimer = setTimeout(() => {
-          refreshTimer = null;
-          callEndpoint("/health", true);
-        }, 3000);
+        wakeBtn.classList.remove("btn-wake-urgent");
+        wakeBtn.textContent = "⚡ Wake / Refresh Bot";
       }
     }
 
+    function updateHandleUI(username) {
+      const handleEl = document.getElementById("botUsername");
+      const openBtn = document.getElementById("openTelegramBtn");
+      if (username) {
+        const clean = username.replace(/^@/, "");
+        handleEl.textContent = `@${clean}`;
+        openBtn.href = `https://t.me/${clean}`;
+        openBtn.classList.remove("disabled");
+      } else {
+        handleEl.textContent = currentState.status === "starting" ? "Connecting…" : "Not connected";
+        openBtn.href = "#";
+        openBtn.classList.add("disabled");
+      }
+    }
+
+    function renderSignalFromState(state, offlineReason = null) {
+      if (offlineReason) {
+        setSignalUI(
+          "needs-wake",
+          "SIGNAL: NEEDS WAKE",
+          "Bot Asleep or Unreachable",
+          offlineReason
+        );
+        document.getElementById("telegramConnected").textContent = "Offline";
+        document.getElementById("topSyncPill").textContent = "Needs Wake";
+        return;
+      }
+
+      const elapsedSinceContact = Date.now() - lastContactAtMs;
+      if (elapsedSinceContact >= RENDER_IDLE_MS) {
+        setSignalUI(
+          "needs-wake",
+          "SIGNAL: NEEDS WAKE",
+          "Render Likely Asleep (15m Idle)",
+          "More than 15 minutes passed without a request. Tap Wake Bot Now before sending posts."
+        );
+        document.getElementById("telegramConnected").textContent = "Verify";
+        document.getElementById("topSyncPill").textContent = "Likely Asleep";
+        return;
+      }
+
+      if (state.status === "running" && state.telegram_connected) {
+        setSignalUI(
+          "running",
+          "SIGNAL: RUNNING",
+          "Bot is Awake & Ready",
+          "Telegram polling is active. You can send videos or links now."
+        );
+        document.getElementById("telegramConnected").textContent = "Ready";
+        document.getElementById("topSyncPill").textContent = "Live";
+      } else if (state.status === "starting") {
+        setSignalUI(
+          "starting",
+          "SIGNAL: WAKING UP",
+          "Starting & Connecting…",
+          "Render is booting and connecting to Telegram (~30–60s on cold start)."
+        );
+        document.getElementById("telegramConnected").textContent = "Starting";
+        document.getElementById("topSyncPill").textContent = "Waking…";
+      } else {
+        setSignalUI(
+          "needs-wake",
+          "SIGNAL: NEEDS WAKE",
+          "Bot Not Running",
+          "Tap Wake Bot Now to restart or check the service."
+        );
+        document.getElementById("telegramConnected").textContent = "Stopped";
+        document.getElementById("topSyncPill").textContent = "Stopped";
+      }
+    }
+
+    function applyState(state, offlineReason = null) {
+      if (state) {
+        currentState = state;
+        lastContactAtMs = Date.now();
+        serverUptimeBase = Number(state.uptime_seconds) || 0;
+        serverUptimeSyncedAtMs = Date.now();
+        document.getElementById("wakeCount").textContent = String(state.wake_count ?? 0);
+        updateHandleUI(state.bot_username);
+
+        const errorBanner = document.getElementById("errorBanner");
+        if (state.last_error) {
+          errorBanner.textContent = `Last error: ${state.last_error}`;
+          errorBanner.style.display = "block";
+        } else {
+          errorBanner.style.display = "none";
+        }
+      }
+
+      renderSignalFromState(currentState, offlineReason);
+      scheduleNextPoll();
+    }
+
+    function updateTimers() {
+      const remainingMs = Math.max(0, RENDER_IDLE_MS - (Date.now() - lastContactAtMs));
+      const pct = Math.max(0, Math.min(100, (remainingMs / RENDER_IDLE_MS) * 100));
+      const bar = document.getElementById("sleepBar");
+      const countdownEl = document.getElementById("sleepCountdown");
+
+      if (currentState.status === "running" && currentState.telegram_connected && remainingMs > 0) {
+        const liveUptime = serverUptimeBase + (Date.now() - serverUptimeSyncedAtMs) / 1000;
+        document.getElementById("uptime").textContent = formatDuration(liveUptime);
+      }
+
+      if (remainingMs <= 0) {
+        countdownEl.textContent = "Asleep / Expired";
+        bar.style.width = "0%";
+        bar.style.backgroundColor = "var(--red)";
+        renderSignalFromState(currentState);
+      } else {
+        countdownEl.textContent = `~${formatDuration(remainingMs / 1000)} left`;
+        bar.style.width = `${pct.toFixed(1)}%`;
+        bar.style.backgroundColor =
+          remainingMs < 180000 ? "var(--amber)" : "var(--green)";
+      }
+    }
+
+    function scheduleNextPoll() {
+      if (pollTimer) {
+        clearTimeout(pollTimer);
+        pollTimer = null;
+      }
+      if (currentState.status === "starting") {
+        pollTimer = setTimeout(() => {
+          callEndpoint("/health", true);
+        }, 2500);
+      }
+    }
+
+    async function copyWakeUrl() {
+      const btn = document.getElementById("copyBtn");
+      const url = `${window.location.origin}/wake`;
+      try {
+        await navigator.clipboard.writeText(url);
+        btn.textContent = "✓ Copied!";
+      } catch {
+        btn.textContent = url;
+      }
+      setTimeout(() => {
+        btn.textContent = "🔗 Copy Wake URL";
+      }, 2000);
+    }
+
     async function callEndpoint(path, silent = false) {
+      if (isRequestInFlight) return;
+      isRequestInFlight = true;
+
       const wakeBtn = document.getElementById("wakeBtn");
       const healthBtn = document.getElementById("healthBtn");
       if (!silent) {
         wakeBtn.disabled = true;
         healthBtn.disabled = true;
+        setSignalUI(
+          "checking",
+          "SIGNAL: CHECKING",
+          path === "/wake" ? "Waking Render Bot…" : "Checking Bot Health…",
+          "Waiting for server response. If Render was asleep, this can take up to ~60 seconds."
+        );
       }
+      document.getElementById("topSyncPill").textContent = "Syncing…";
+
+      const slowHintTimer = setTimeout(() => {
+        if (isRequestInFlight) {
+          setSignalUI(
+            "starting",
+            "SIGNAL: COLD START",
+            "Waking Up Render Instance…",
+            "Server is taking a few seconds to wake from sleep. Keep this page open."
+          );
+        }
+      }, 2500);
 
       const started = performance.now();
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 70000);
+
       try {
         const res = await fetch(path, {
-          headers: { Accept: "application/json" }
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+          signal: controller.signal
         });
         const elapsed = Math.round(performance.now() - started);
         const data = await res.json();
@@ -417,23 +949,44 @@
         applyState(data);
         document.getElementById("callInfo").textContent =
           `GET ${path} • ${new Date().toLocaleTimeString()} • ${elapsed} ms`;
-        document.getElementById("callHttpStatus").textContent =
-          `HTTP ${res.status} ${res.statusText}`;
-        document.getElementById("responseJson").textContent =
-          JSON.stringify(data, null, 2);
+        document.getElementById("callHttpStatus").textContent = `HTTP ${res.status}`;
+        document.getElementById("summaryStatus").textContent = `HTTP ${res.status} (${elapsed} ms)`;
+        document.getElementById("responseJson").textContent = JSON.stringify(data, null, 2);
       } catch (err) {
+        applyState(null, "Could not reach the server. Tap Wake Bot Now to retry.");
         document.getElementById("callInfo").textContent =
           `GET ${path} failed • ${new Date().toLocaleTimeString()}`;
-        document.getElementById("callHttpStatus").textContent = "Network error";
+        document.getElementById("callHttpStatus").textContent = "Offline";
+        document.getElementById("summaryStatus").textContent = "Offline";
         document.getElementById("responseJson").textContent =
           JSON.stringify({ error: String(err) }, null, 2);
       } finally {
+        clearTimeout(slowHintTimer);
+        clearTimeout(timeoutId);
+        isRequestInFlight = false;
         wakeBtn.disabled = false;
         healthBtn.disabled = false;
       }
     }
 
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        const awayMs = Date.now() - lastContactAtMs;
+        if (awayMs > 20000) {
+          setSignalUI(
+            "checking",
+            "SIGNAL: VERIFYING",
+            "Checking If Bot Is Still Awake…",
+            "Welcome back — confirming Render status before you send Telegram posts."
+          );
+          callEndpoint("/health", true);
+        }
+      }
+    });
+
     applyState(INITIAL_STATE);
+    updateTimers();
+    setInterval(updateTimers, 1000);
     callEndpoint("/wake", true);
   </script>
 </body>
