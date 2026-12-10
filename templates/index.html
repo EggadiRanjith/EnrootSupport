@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EnrootOne Bot — Wake & Status</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --blue: #3b82f6;
+      --blue-hover: #2563eb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .badge-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .badge.running {
+      color: var(--green);
+      background: var(--green-bg);
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .badge.starting {
+      color: var(--amber);
+      background: var(--amber-bg);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .badge.error,
+    .badge.stopped {
+      color: var(--red);
+      background: var(--red-bg);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .stat {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-value {
+      margin-top: 4px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: #64748b;
+      background: #162033;
+    }
+
+    button.primary {
+      background: var(--blue);
+      border-color: var(--blue);
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--blue-hover);
+      border-color: var(--blue-hover);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .endpoint-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .endpoint-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+      background: rgba(148, 163, 184, 0.14);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .endpoint-desc {
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .response-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    pre {
+      margin: 0;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.83rem;
+      color: #e2e8f0;
+    }
+
+    .steps {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .steps li + li {
+      margin-top: 6px;
+    }
+
+    .steps strong {
+      color: var(--text);
+    }
+
+    .error-banner {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--red-bg);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fecaca;
+      font-size: 0.88rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="card">
+      <div class="header">
+        <div>
+          <h1>EnrootOne Telegram Bot</h1>
+          <p class="subtitle">On-demand wake &amp; status page for Render Free</p>
+        </div>
+        <span id="statusBadge" class="badge {{ initial_state.status }}">
+          <span class="badge-dot"></span>
+          <span id="statusText">{{ initial_state.status }}</span>
+        </span>
+      </div>
+
+      <div id="errorBanner" class="error-banner"></div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-label">Telegram Bot</div>
+          <div id="botUsername" class="stat-value">
+            {{ initial_state.bot_username or "Connecting..." }}
+          </div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Polling Ready</div>
+          <div id="telegramConnected" class="stat-value">
+            {{ "Yes" if initial_state.telegram_connected else "No" }}
+          </div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Uptime</div>
+          <div id="uptime" class="stat-value">{{ initial_state.uptime_seconds }}s</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Wake Calls</div>
+          <div id="wakeCount" class="stat-value">{{ initial_state.wake_count }}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Test API Calls</h2>
+      <div class="actions">
+        <button id="wakeBtn" class="primary" type="button" onclick="callEndpoint('/wake')">
+          Call GET /wake
+        </button>
+        <button id="healthBtn" type="button" onclick="callEndpoint('/health')">
+          Call GET /health
+        </button>
+      </div>
+
+      <div class="endpoint-list">
+        <div class="endpoint-row">
+          <div><code>GET /wake</code></div>
+          <div class="endpoint-desc">Wakes Render and confirms if Telegram polling is ready (200 = ready, 202 = starting).</div>
+        </div>
+        <div class="endpoint-row">
+          <div><code>GET /health</code></div>
+          <div class="endpoint-desc">Health check for Render (200 only when Telegram is connected, 503 otherwise).</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Last Call Response</h2>
+      <div class="response-meta">
+        <span id="callInfo">Waiting for first call...</span>
+        <span id="callHttpStatus"></span>
+      </div>
+      <pre id="responseJson">{}</pre>
+    </section>
+
+    <section class="card">
+      <h2>How to Use on Render Free</h2>
+      <ol class="steps">
+        <li><strong>Open this page (or <code>/wake</code>)</strong> before sending videos or social links to Telegram.</li>
+        <li><strong>Wait for green status</strong> (<code>Awake &amp; Running</code>). Cold starts take ~1 minute.</li>
+        <li><strong>Send links or videos in Telegram</strong> — accepted posts upload to Cloudinary and append to Google Sheets.</li>
+        <li><strong>Automatic sleep:</strong> Render sleeps after 15 minutes with no page/HTTP requests.</li>
+      </ol>
+    </section>
+  </main>
+
+  <script>
+    const INITIAL_STATE = {{ initial_state | tojson }};
+    let refreshTimer = null;
+
+    function formatStatusLabel(state) {
+      if (state.status === "running" && state.telegram_connected) {
+        return "Awake & Running";
+      }
+      if (state.status === "starting") {
+        return "Starting...";
+      }
+      if (state.status === "error") {
+        return "Error";
+      }
+      return "Stopped";
+    }
+
+    function formatUptime(seconds) {
+      const total = Math.max(0, Math.floor(Number(seconds) || 0));
+      const hrs = Math.floor(total / 3600);
+      const mins = Math.floor((total % 3600) / 60);
+      const secs = total % 60;
+      if (hrs > 0) return `${hrs}h ${mins}m ${secs}s`;
+      if (mins > 0) return `${mins}m ${secs}s`;
+      return `${secs}s`;
+    }
+
+    function applyState(state) {
+      const badge = document.getElementById("statusBadge");
+      badge.className = `badge ${state.status || "stopped"}`;
+      document.getElementById("statusText").textContent = formatStatusLabel(state);
+      document.getElementById("botUsername").textContent =
+        state.bot_username || (state.status === "starting" ? "Connecting..." : "Not connected");
+      document.getElementById("telegramConnected").textContent =
+        state.telegram_connected ? "Yes" : "No";
+      document.getElementById("uptime").textContent = formatUptime(state.uptime_seconds);
+      document.getElementById("wakeCount").textContent = String(state.wake_count ?? 0);
+
+      const errorBanner = document.getElementById("errorBanner");
+      if (state.last_error) {
+        errorBanner.textContent = `Last error: ${state.last_error}`;
+        errorBanner.style.display = "block";
+      } else {
+        errorBanner.style.display = "none";
+      }
+
+      if (state.status === "starting" && !refreshTimer) {
+        refreshTimer = setTimeout(() => {
+          refreshTimer = null;
+          callEndpoint("/health", true);
+        }, 3000);
+      }
+    }
+
+    async function callEndpoint(path, silent = false) {
+      const wakeBtn = document.getElementById("wakeBtn");
+      const healthBtn = document.getElementById("healthBtn");
+      if (!silent) {
+        wakeBtn.disabled = true;
+        healthBtn.disabled = true;
+      }
+
+      const started = performance.now();
+      try {
+        const res = await fetch(path, {
+          headers: { Accept: "application/json" }
+        });
+        const elapsed = Math.round(performance.now() - started);
+        const data = await res.json();
+
+        applyState(data);
+        document.getElementById("callInfo").textContent =
+          `GET ${path} • ${new Date().toLocaleTimeString()} • ${elapsed} ms`;
+        document.getElementById("callHttpStatus").textContent =
+          `HTTP ${res.status} ${res.statusText}`;
+        document.getElementById("responseJson").textContent =
+          JSON.stringify(data, null, 2);
+      } catch (err) {
+        document.getElementById("callInfo").textContent =
+          `GET ${path} failed • ${new Date().toLocaleTimeString()}`;
+        document.getElementById("callHttpStatus").textContent = "Network error";
+        document.getElementById("responseJson").textContent =
+          JSON.stringify({ error: String(err) }, null, 2);
+      } finally {
+        wakeBtn.disabled = false;
+        healthBtn.disabled = false;
+      }
+    }
+
+    applyState(INITIAL_STATE);
+    callEndpoint("/wake", true);
+  </script>
+</body>
+</html>

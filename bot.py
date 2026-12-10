@@ -13,7 +13,7 @@ from typing import Optional
 
 import cloudinary
 import cloudinary.uploader
-from flask import Flask, jsonify
+from flask import Flask, jsonify, render_template, request
 import gspread
 import yt_dlp
 
@@ -752,7 +752,10 @@ def record_wake_ping() -> dict:
 
 
 def create_web_app() -> Flask:
-    web_app = Flask(__name__)
+    web_app = Flask(
+        __name__,
+        template_folder=str(BASE_DIR / "templates"),
+    )
 
     @web_app.get("/")
     def index():
@@ -762,14 +765,23 @@ def create_web_app() -> Flask:
             if snapshot["status"] in {"starting", "running"}
             else 503
         )
-        return jsonify({
-            "service": "EnrootOne Telegram Bot",
-            "endpoints": {
-                "wake": "/wake",
-                "health": "/health",
-            },
-            **snapshot,
-        }), http_code
+        wants_json = (
+            request.args.get("format") == "json"
+            or (
+                request.accept_mimetypes.best == "application/json"
+                and not request.accept_mimetypes.accept_html
+            )
+        )
+        if wants_json:
+            return jsonify({
+                "service": "EnrootOne Telegram Bot",
+                "endpoints": {
+                    "wake": "/wake",
+                    "health": "/health",
+                },
+                **snapshot,
+            }), http_code
+        return render_template("index.html", initial_state=snapshot), http_code
 
     @web_app.route("/wake", methods=["GET", "POST"])
     def wake():
