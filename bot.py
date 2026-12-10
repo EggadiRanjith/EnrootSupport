@@ -22,6 +22,7 @@ from google.oauth2.service_account import Credentials
 from waitress import serve
 
 from telegram import Update
+from telegram.error import Conflict
 from telegram.ext import (
     Application,
     CommandHandler,
@@ -311,39 +312,98 @@ def extract_metadata(url: str) -> dict:
 # 8. DOWNLOAD VIDEO
 # ==========================================
 
+IGNORED_DOWNLOAD_SUFFIXES = {
+    ".part",
+    ".ytdl",
+    ".tmp",
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".webp",
+    ".json",
+    ".txt",
+}
+
+
+class YtdlpLogCollector:
+    """Capture yt-dlp warnings and errors so silent aborts show a real reason."""
+
+    def __init__(self):
+        self.messages: list[str] = []
+
+    def debug(self, msg: str):
+        if msg.startswith("[download]") and "max-filesize" in msg.lower():
+            self.messages.append(msg)
+            logger.warning("yt-dlp: %s", msg)
+
+    def info(self, msg: str):
+        if "max-filesize" in msg.lower():
+            self.messages.append(msg)
+            logger.warning("yt-dlp: %s", msg)
+
+    def warning(self, msg: str):
+        self.messages.append(msg)
+        logger.warning("yt-dlp warning: %s", msg)
+
+    def error(self, msg: str):
+        self.messages.append(msg)
+        logger.error("yt-dlp error: %s", msg)
+
+
 def download_url_video(
     url: str,
     destination: Path
 ) -> Path:
 
+    ydl_logs = YtdlpLogCollector()
+
+    # Prefer formats already under MAX_VIDEO_BYTES so max_filesize does not abort unnecessarily.
+    format_selector = (
+        f"best[ext=mp4][filesize<={MAX_VIDEO_BYTES}]/"
+        f"best[ext=mp4][filesize_approx<={MAX_VIDEO_BYTES}]/"
+        f"best[filesize<={MAX_VIDEO_BYTES}]/"
+        f"best[filesize_approx<={MAX_VIDEO_BYTES}]/"
+        "best[ext=mp4]/best"
+    )
+
     options = {
         "outtmpl": str(
             destination / "%(id)s.%(ext)s"
         ),
-        "format": "best[ext=mp4]/best",
+        "format": format_selector,
         "noplaylist": True,
         "quiet": True,
-        "no_warnings": True,
+        "no_warnings": False,
+        "noprogress": True,
         "retries": 2,
         "fragment_retries": 2,
         "socket_timeout": 30,
-        "max_filesize": MAX_VIDEO_BYTES
+        "max_filesize": MAX_VIDEO_BYTES,
+        "logger": ydl_logs,
     }
 
     with yt_dlp.YoutubeDL(options) as ydl:
 
-        ydl.download([url])
+        retcode = ydl.download([url])
 
     candidates = [
-        p for p in destination.iterdir()
+        p for p in destination.rglob("*")
         if p.is_file()
-        and p.suffix.lower() not in {".part", ".ytdl"}
+        and p.suffix.lower() not in IGNORED_DOWNLOAD_SUFFIXES
+        and p.stat().st_size > 0
     ]
 
     if not candidates:
 
+        details = " | ".join(ydl_logs.messages[-3:]).strip()
+        if details:
+            raise RuntimeError(
+                f"yt-dlp did not produce a video file ({details})."
+            )
         raise RuntimeError(
-            "yt-dlp did not produce a video file."
+            "yt-dlp did not produce a video file "
+            f"(exit={retcode}; post may be image-only, >{MAX_VIDEO_MB} MB, "
+            "or require login/ffmpeg)."
         )
 
     return max(
@@ -693,6 +753,13 @@ async def error_handler(
     update: object,
     context: ContextTypes.DEFAULT_TYPE
 ):
+
+    if isinstance(context.error, Conflict):
+        logger.warning(
+            "Telegram 409 Conflict: another bot instance or previous deploy "
+            "is polling with the same token. Make sure local start.bat is stopped."
+        )
+        return
 
     logger.error(
         "Unhandled Telegram error",
